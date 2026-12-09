@@ -1,3 +1,4 @@
+import importlib.util
 import sys
 
 from PySide6.QtWidgets import QApplication
@@ -13,6 +14,16 @@ def main() -> int:
     app.setQuitOnLastWindowClosed(True)
 
     config = ConfigManager()
+
+    if config.get("provider") == "duyu-local":
+        if importlib.util.find_spec("duyu_small") is not None:
+            from sesyaz.local_window import run_local
+            return run_local(app, config)
+        print(
+            "Sesyaz: yerel model (duyu-small) kurulu değil, OpenAI moduna geçiliyor. "
+            "Kurulum için README'ye bakın.",
+            file=sys.stderr,
+        )
 
     # First run or missing API key → show setup dialog
     if not KeyringManager.has_key() or config.get("first_run", True):

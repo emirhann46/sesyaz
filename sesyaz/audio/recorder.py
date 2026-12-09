@@ -7,24 +7,29 @@ from PySide6.QtCore import QObject, Signal
 
 class AudioRecorder(QObject):
     audio_level = Signal(float)  # 0.0-1.0 RMS, emitted each audio block
+    audio_chunk = Signal(object)
 
     SAMPLE_RATE = 16000
     CHANNELS = 1
     DTYPE = "int16"
     BLOCKSIZE = 1024
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, keep_audio=True, device=None):
         super().__init__(parent)
         self._frames: list[np.ndarray] = []
         self._stream: sd.InputStream | None = None
         self._lock = threading.Lock()
         self._paused = False
+        self._keep_audio = keep_audio
+        self._device = device
 
     def start(self) -> str | None:
         """Start recording. Returns error string or None on success."""
         self._frames.clear()
+        self._paused = False
         try:
             self._stream = sd.InputStream(
+                device=self._device,
                 samplerate=self.SAMPLE_RATE,
                 channels=self.CHANNELS,
                 dtype=self.DTYPE,
@@ -50,8 +55,11 @@ class AudioRecorder(QObject):
         # AUDIO THREAD — only Signal.emit() is safe here
         if self._paused:
             return
-        with self._lock:
-            self._frames.append(indata.copy())
+        chunk = indata.copy()
+        if self._keep_audio:
+            with self._lock:
+                self._frames.append(chunk)
+        self.audio_chunk.emit(chunk)
         rms = float(np.sqrt(np.mean(indata.astype(np.float32) ** 2))) / 32768.0
         self.audio_level.emit(min(rms * 10.0, 1.0))
 
