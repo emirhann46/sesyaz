@@ -7,3 +7,4 @@ Icon=sesyaz
 Categories=Utility;
 StartupNotify=false
 X-KDE-StartupNotify=false
+X-KDE-Shortcuts=Meta+H

@@ -3,30 +3,43 @@
   <h1>Sesyaz</h1>
   <p><strong>Sesle yaz — Linux için sesli dikte</strong></p>
   <p>
-    Bir kısayola bas → konuş → metin panoya kopyalanır.<br/>
-    OpenAI Whisper tabanlı transkripsiyon API'si ile çalışır.
+    Windows'taki <kbd>Win</kbd>+<kbd>H</kbd> gibi: bir kısayola bas → konuş → metin hazır.<br/>
+    Varsayılan olarak <b>ücretsiz ve çevrimdışı</b> çalışır; isteğe bağlı OpenAI Whisper API desteği de var.
   </p>
 </div>
 
 ---
 
+## İki çalışma modu
+
+| | **Yerel (varsayılan)** | **OpenAI** |
+|---|---|---|
+| Maliyet | Ücretsiz | API anahtarı gerekir |
+| Gizlilik | Ses bilgisayardan çıkmaz | Ses OpenAI'a gönderilir |
+| İnternet | Gerekmez | Gerekir |
+| Dil | Türkçe | Otomatik / seçilebilir |
+| Canlı önizleme | Var (konuşurken yazar) | Yok (bitince yazar) |
+| Model | [Duyu-small](https://huggingface.co/KaanAydinli/Duyu-small) (ONNX, int8, CPU) | `gpt-4o-mini-transcribe` |
+
 ## Özellikler
 
-- Minimal yüzen overlay bar (ChatGPT ses modu gibi)
-- Kayıt sırasında canlı ses dalgası animasyonu
-- **Duraklat / Devam et** desteği (⏸ butonu veya Space tuşu)
-- Transkripsiyon sonrası anında panoya kopyalama
-- İsteğe bağlı otomatik yapıştırma (xdotool)
-- Güvenli API anahtarı depolama (sistem keyring / KWallet)
-- Sıfır boşta bellek — her kullanımda yeni süreç başlar
-- Yerleşik ayarlar paneli (⚙ ikonuna tıkla)
+**Yerel mod**
+- Konuşurken canlı metin önizlemesi; cümle bitince (duraklamayla) kesinleşir
+- Duraklat / Devam et, Bitir, Kopyala butonları; metin ancak sen "Kopyala"ya basınca panoya gider
+- Ayarlar paneli: mikrofon seçimi, cümle bekleme süresi, ses algılama hassasiyeti, canlı önizleme aç/kapat
+- Tek kısayolla başlat / bitir (ikinci basış çalışan pencereyi tetikler)
+
+**OpenAI modu**
+- Minimal yüzen overlay bar, canlı ses dalgası, Duraklat / Devam et
+- Transkripsiyon sonrası panoya kopyalama, isteğe bağlı otomatik yapıştırma (xdotool)
+- API anahtarı sistem keyring / KWallet'ta saklanır
 
 ## Gereksinimler
 
 - Linux + KDE Plasma + X11
 - Python 3.11+
-- OpenAI API anahtarı
-- `xdotool` (otomatik yapıştırma için): `sudo apt install xdotool`
+- Yerel mod için ~60 MB model dosyası ([aşağıda](#yerel-model-kurulumu))
+- OpenAI modu için OpenAI API anahtarı; otomatik yapıştırma için `xdotool` (`sudo apt install xdotool`)
 
 ## Kurulum
 
@@ -36,11 +49,27 @@ cd sesyaz
 bash install.sh
 ```
 
-Ardından KDE Özel Kısayol tanımla:
-> Sistem Ayarları → Kısayollar → Özel Kısayollar → Yeni → Komut/URL
-> **Komut:** `/path/to/sesyaz/.venv/bin/python -m sesyaz`
+### Yerel model kurulumu
 
-## Manuel Kurulum
+Model bu repoya dahil değildir (Apache-2.0, Hugging Face'ten indirilir). Gerekli kısım yaklaşık 60 MB'dır:
+
+```bash
+.venv/bin/pip install huggingface_hub
+.venv/bin/python -c "from huggingface_hub import snapshot_download; snapshot_download('KaanAydinli/Duyu-small', local_dir='$HOME/.local/share/sesyaz/models/Duyu-small', allow_patterns=['int8/*','duyu_small/*','*.json','*.npz','spm.model','pyproject.toml','README.md','LICENSE'])"
+.venv/bin/pip install -e ~/.local/share/sesyaz/models/Duyu-small
+```
+
+Model kurulu değilse Sesyaz otomatik olarak OpenAI moduna geçer ve terminale bir uyarı yazar.
+
+### Kısayol (Win+H)
+
+`install.sh`, `sesyaz.desktop` dosyasını `~/.local/share/applications/` altına kurar; dosyada `Meta+H` kısayolu tanımlıdır.
+Çalışmazsa elle tanımla:
+
+> Sistem Ayarları → Kısayollar → Özel Kısayollar → Yeni → Komut/URL
+> **Komut:** `/path/to/sesyaz/.venv/bin/python -m sesyaz` · **Tetikleyici:** <kbd>Meta</kbd>+<kbd>H</kbd>
+
+## Manuel kurulum
 
 **Herhangi bir shell:**
 ```bash
@@ -59,42 +88,62 @@ python3 -m sesyaz
 
 ## Kullanım
 
+**Yerel mod**
+
+| İşlem | Nasıl |
+|-------|-------|
+| Başlat / bitir | Kısayol (Win+H) veya **Bitir** butonu |
+| Duraklat / devam et | **Duraklat** butonu |
+| Metni al | **Kopyala** (düzenlemek istersen bitirdikten sonra metin kutusunda düzenleyebilirsin) |
+| Ayarlar | **Ayarlar** butonu |
+
+**OpenAI modu**
+
 | İşlem | Nasıl |
 |-------|-------|
 | Kaydı başlat | KDE kısayoluyla başlat |
-| Kaydı duraklat | ⏸ butonuna tıkla veya **Space** |
-| Devam et | ▶ butonuna tıkla veya **Space** |
+| Kaydı duraklat / devam et | ⏸ / ▶ butonu veya **Space** |
 | Onayla ve transkribe et | ✔ butonuna tıkla |
 | İptal et | ✕ butonuna tıkla veya **Esc** |
 | Ayarları aç | ⚙ butonuna tıkla |
 
 ## Ayarlar
 
-Overlay'deki ⚙ butonuna tıklayarak grafik ayarlar paneline ulaşabilirsin. Ya da `~/.config/sesyaz/config.json` dosyasını elle düzenleyebilirsin:
+Ayarlar paneli dışında `~/.config/sesyaz/config.json` dosyasını da elle düzenleyebilirsin:
 
 ```json
 {
-  "model": "gpt-4o-mini-transcribe",
-  "output_mode": "clipboard",
-  "language": "tr",
-  "stay_open": false,
-  "position": "bottom"
+  "provider": "duyu-local",
+  "silence_seconds": 0.7,
+  "voice_threshold": 0.004,
+  "live_preview": true
 }
 ```
 
-| Anahtar | Varsayılan | Seçenekler |
-|---------|-----------|-----------|
-| `model` | `gpt-4o-mini-transcribe` | `gpt-4o-transcribe` |
-| `output_mode` | `clipboard` | `paste`, `clipboard+paste` |
-| `language` | *(otomatik)* | `tr`, `en`, `de`, `fr` … |
-| `stay_open` | `false` | `true` — transkripsiyon sonrası metin düzenlenebilir |
-| `position` | `bottom` | `top` |
+| Anahtar | Varsayılan | Açıklama |
+|---------|-----------|----------|
+| `provider` | `duyu-local` | `duyu-local` (ücretsiz, yerel) veya `openai` |
+| `local_model_dir` | `~/.local/share/sesyaz/models/Duyu-small` | Yerel model klasörü |
+| `microphone` | *(sistem varsayılanı)* | Mikrofon adı |
+| `silence_seconds` | `0.7` | Cümleyi bitirmek için gereken sessizlik süresi (0.4–2.0 sn) |
+| `voice_threshold` | `0.004` | Ses algılama eşiği: `0.002` hassas, `0.008` gürültülü ortam |
+| `live_preview` | `true` | Konuşurken metni göster |
+| `model` | `gpt-4o-mini-transcribe` | OpenAI modu: `gpt-4o-transcribe` |
+| `output_mode` | `clipboard` | OpenAI modu: `paste`, `clipboard+paste` |
+| `language` | *(otomatik)* | OpenAI modu: `tr`, `en`, `de`, `fr` … |
+| `stay_open` | `false` | OpenAI modu: `true` — transkripsiyon sonrası metin düzenlenebilir |
 
-## API Anahtarını Sıfırla
+OpenAI moduna geçmek için `"provider": "openai"` yaz.
+
+## API Anahtarını Sıfırla (OpenAI modu)
 
 ```bash
 .venv/bin/python -c "from sesyaz.config.keyring_manager import KeyringManager; KeyringManager.delete_key()"
 ```
+
+## Teşekkür
+
+Yerel dikte, [KaanAydinli/Duyu-small](https://huggingface.co/KaanAydinli/Duyu-small) Türkçe/İngilizce konuşma tanıma modeli ile çalışır (Apache-2.0).
 
 ## Lisans
 
