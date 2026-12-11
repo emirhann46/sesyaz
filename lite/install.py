@@ -1,4 +1,5 @@
 """SesYaz Lite • KDE Plasma 6, Ubuntu 24.04 amd64."""
+import argparse
 import hashlib
 import json
 import os
@@ -49,7 +50,7 @@ def fetch(folder, name):
     return dest
 
 
-def prepare(tmp):
+def prepare(tmp, choose_model):
     app = tmp / "app"
     app.mkdir(mode=0o700)
     for name in ["handy.deb", LAYER]:
@@ -65,17 +66,18 @@ def prepare(tmp):
     data = binary / "Data"
     (data / "models").mkdir(parents=True)
     model = "whisper-tr-turbo-q5"
-    fetch(tmp, "turbo.bin").rename(data / "models" / (model + ".bin"))
+    if not choose_model:
+        fetch(tmp, "turbo.bin").rename(data / "models" / (model + ".bin"))
     result = run([app / "handy", "--list-models", "--json"], check=True, stdout=-1)
-    if model.encode() not in result.stdout:
+    if not choose_model and model.encode() not in result.stdout:
         raise SystemExit("Handy modeli göremedi.")
     path = data / "settings_store.json"
     settings = json.loads(path.read_text())
     settings["settings"].update(
-        selected_model=model, selected_language="tr", spoken_languages=["tr"],
+        selected_model="" if choose_model else model, selected_language="tr", spoken_languages=["tr"],
         onboarding_completed=True, app_language="tr", paste_method="none",
         clipboard_handling="copy_to_clipboard", shortcut_activation="toggle",
-        audio_feedback=True, overlay_style="minimal", log_level="warn",
+        audio_feedback=True, overlay_style="live" if choose_model else "minimal", log_level="warn",
         recording_retention_period="never", update_checks_enabled=False,
     )
     path.write_text(json.dumps(settings, ensure_ascii=False, indent=2))
@@ -88,10 +90,14 @@ def prepare(tmp):
 
 def launchers():
     APPS.mkdir(parents=True, exist_ok=True)
+    link = Path.home() / ".local/bin/handy"
+    link.parent.mkdir(parents=True, exist_ok=True)
+    if not link.exists() and not link.is_symlink():
+        link.symlink_to(ROOT / "handy")
     commands = {
-        "sesyaz": ("Sesyaz", f'"{ROOT}/handy" --start-hidden --toggle-transcription'),
+        "sesyaz": ("Handy Dikte", f'"{ROOT}/handy" --start-hidden --toggle-transcription'),
         "sesyaz-oku": ("SesYaz Oku", f'/usr/bin/python3 "{ROOT}/oku.py"'),
-        "sesyaz-ayarlar": ("SesYaz Ayarlar", f'"{ROOT}/handy"'),
+        "Handy": ("Handy", f'"{ROOT}/handy"'),
     }
     for key, (name, command) in commands.items():
         dest = APPS / (key + ".desktop")
@@ -99,10 +105,13 @@ def launchers():
             backup = ROOT / (key + ".desktop.bak")
             if not backup.exists():
                 shutil.copy2(dest, backup)
+        icon = ROOT / ("logo.png" if key == "sesyaz-oku" else "hd/usr/share/icons/hicolor/128x128/apps/handy.png")
         entry = (f"[Desktop Entry]\nType=Application\nName={name}\nExec={command}\n"
-                 f"Icon={ROOT}/logo.png\nTerminal=false\nCategories=Utility;\nStartupNotify=false\n")
+                 f"Icon={icon}\nTerminal=false\nCategories=Utility;\nStartupNotify=false\n")
         if key == "sesyaz":
-            entry += "X-KDE-Shortcuts=Meta+H\n"
+            entry += "X-KDE-Shortcuts=Meta+H\nKeywords=SesYaz;Dikte;\n"
+        if key == "Handy":
+            entry += "StartupWMClass=handy\n"
         with tempfile.NamedTemporaryFile(mode="w", dir=APPS, delete=False) as f:
             f.write(entry)
         os.replace(f.name, dest)
@@ -111,6 +120,9 @@ def launchers():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--choose-model", action="store_true", help="Modeli kurulumdan sonra Handy içinden seç")
+    args = parser.parse_args()
     if os.geteuid() == 0 or platform.machine() != "x86_64":
         raise SystemExit("x86_64 Linux üzerinde normal kullanıcı olarak çalıştırın.")
     for tool in ["curl", "dpkg-deb", "tar", "paplay"]:
@@ -120,6 +132,8 @@ if __name__ == "__main__":
     if ROOT.exists():
         raise SystemExit(f"Mevcut kurulumu korumak için duruldu. Önce {ROOT} dizinini taşıyın.")
     with tempfile.TemporaryDirectory(dir=ROOT.parent) as tmp:
-        prepare(Path(tmp)).rename(ROOT)
+        prepare(Path(tmp), args.choose_model).rename(ROOT)
     launchers()
+    if args.choose_model:
+        print("Önce Handy uygulamasında Türkçeyi destekleyen bir model seçip indirin.")
     print("SesYaz kuruldu. Win+H ile başlatıp bitirin. Ctrl+V ile yapıştırın.")

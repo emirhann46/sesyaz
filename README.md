@@ -9,8 +9,8 @@ SesYaz, [Handy](https://github.com/cjpais/Handy) ve [Piper](https://github.com/r
 
 | İşlem | Bileşen | Kullanım |
 | --- | --- | --- |
-| Konuşmayı metne çevirme | [Whisper Large v3 Turbo Q5_0](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3-turbo-q5_0.bin) | Sesyaz veya Win+H |
-| Mikrofon, dil ve model ayarı | Handy 0.10.3 | SesYaz Ayarlar |
+| Konuşmayı metne çevirme | [Whisper Large v3 Turbo Q5_0](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3-turbo-q5_0.bin) | Handy Dikte veya Win+H |
+| Mikrofon, dil ve model ayarı | Handy 0.10.3 | Handy |
 | Yazıyı dinleme ve WAV kaydı | [Piper tr_TR-dfki-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/tr/tr_TR/dfki/medium) | SesYaz Oku |
 
 ## Kurulum
@@ -31,11 +31,13 @@ cd sesyaz
 ./install.sh
 ```
 
-Kurucu indirdiği altı dosyanın SHA-256 özetini denetler ve programları `~/.local/opt/sesyaz-lite` altına kurar. İndirme adresleri ve beklenen özetler [kurulum betiğinde](lite/install.py) bulunur. Modeller depoda tutulmaz. Önceki Sesyaz menü girdileri kurulum dizininde `.desktop.bak` uzantısıyla saklanır. Kurucu mevcut Lite dizininin üzerine yazmaz.
+Modeli kendiniz seçmek istiyorsanız kurulum komutu olarak `./install.sh --choose-model` kullanın. Bu seçenek Whisper'ı indirmez. Menüden **Handy** uygulamasını açın, Modeller bölümünden Türkçe destekli bir model indirin ve seçin. Canlı dikte için Nemotron Streaming 3.5 kullanılabilir. Dil listesinden Türkçe seçin. Model seçimi disk kullanımını değiştirir.
+
+Kurucu indirdiği dosyaların SHA-256 özetini denetler ve programları `~/.local/opt/sesyaz-lite` altına kurar. İndirme adresleri ve beklenen özetler [kurulum betiğinde](lite/install.py) bulunur. Modeller depoda tutulmaz. Önceki Sesyaz menü girdileri kurulum dizininde `.desktop.bak` uzantısıyla saklanır. Kurucu mevcut Lite dizininin üzerine yazmaz.
 
 ## Kullanım ve gizlilik
 
-- İlk açılışta model yüklenirken bekleyin. Dikte, kaydı bitirince metni panoya kopyalar. Canlı önizleme yoktur. Kısayol çalışmazsa Sistem Ayarları → Klavye → Kısayollar bölümünde **Sesyaz** için Meta+H atayın.
+- İlk açılışta model yüklenirken bekleyin. Dikte, kaydı bitirince metni panoya kopyalar. Canlı önizleme yoktur. Kısayol çalışmazsa Sistem Ayarları → Klavye → Kısayollar bölümünde **Handy Dikte** için Meta+H atayın.
 - Ses kaydı saklama ayarı kapalıdır. Dikte metni pano geçmişinde kalabilir. Hassas metinler için KDE pano geçmişi ayarlarını kontrol edin.
 - **SesYaz Oku** penceresine metni yapıştırın. **Dinle**, **Durdur** ve **WAV kaydet** düğmelerini kullanın. Tek hazır ses kullanılır. Ses klonlama veya duygu seçimi yoktur.
 - Sabitlenmiş Handy sürümünde otomatik güncelleme denetimi kapalıdır. Güncellemeden önce Handy'yi tamamen kapatıp mevcut Lite dizinini yedekleyin.
@@ -46,7 +48,7 @@ Kurucu indirdiği altı dosyanın SHA-256 özetini denetler ve programları `~/.
 ~/.local/opt/sesyaz-lite/test.sh
 ```
 
-Piper kısa bir Türkçe cümle üretir. FFmpeg sesi 16 kHz mono biçimine çevirir. Handy iki kez çözümler ve JSON çıktısında metni, model yükleme süresini ve iki işlem süresini gösterir. Bu test bileşenlerin birlikte çalıştığını sınar. İnsan sesiyle doğruluk kıyaslaması için ayrıca etiketli kayıt gerekir.
+Varsayılan Whisper kurulumuyla denenmiştir. Piper kısa bir Türkçe cümle üretir. FFmpeg sesi 16 kHz mono biçimine çevirir. Handy iki kez çözümler ve JSON çıktısında metni, model yükleme süresini ve iki işlem süresini gösterir. Bu test bileşenlerin birlikte çalıştığını sınar. İnsan sesiyle doğruluk kıyaslaması için ayrıca etiketli kayıt gerekir.
 
 ## Önceki sürüm ve geri dönüş
 
