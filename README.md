@@ -1,150 +1,63 @@
 <div align="center">
-  <img src="logo.png" width="140" alt="Sesyaz logo" />
-  <h1>Sesyaz</h1>
-  <p><strong>Sesle yaz — Linux için sesli dikte</strong></p>
-  <p>
-    Windows'taki <kbd>Win</kbd>+<kbd>H</kbd> gibi: bir kısayola bas → konuş → metin hazır.<br/>
-    Varsayılan olarak <b>ücretsiz ve çevrimdışı</b> çalışır; isteğe bağlı OpenAI Whisper API desteği de var.
-  </p>
+  <img src="logo.png" width="106" alt="SesYaz" />
+  <h1>SesYaz Lite</h1>
+  <p><b>KDE Plasma'da çevrimdışı Türkçe dikte ve seslendirme</b></p>
+  <p><kbd>Win</kbd> + <kbd>H</kbd> ile konuşmaya başla, tekrar basıp bitir, <kbd>Ctrl</kbd> + <kbd>V</kbd> ile yapıştır.</p>
 </div>
 
----
+SesYaz, [Handy](https://github.com/cjpais/Handy) ve [Piper](https://github.com/rhasspy/piper) uygulamalarını Türkçe modellerle kurar. KDE kısayolunu ayarlar ve Türkçe bir okuma penceresi ekler. İlk kurulum için internet gerekir. Dikte ve seslendirme bilgisayarda çalışır, API anahtarı gerekmez.
 
-## İki çalışma modu
-
-| | **Yerel (varsayılan)** | **OpenAI** |
-|---|---|---|
-| Maliyet | Ücretsiz | API anahtarı gerekir |
-| Gizlilik | Ses bilgisayardan çıkmaz | Ses OpenAI'a gönderilir |
-| İnternet | Gerekmez | Gerekir |
-| Dil | Türkçe | Otomatik / seçilebilir |
-| Canlı önizleme | Var (konuşurken yazar) | Yok (bitince yazar) |
-| Model | [Duyu-small](https://huggingface.co/KaanAydinli/Duyu-small) (ONNX, int8, CPU) | `gpt-4o-mini-transcribe` |
-
-## Özellikler
-
-**Yerel mod**
-- Konuşurken canlı metin önizlemesi; cümle bitince (duraklamayla) kesinleşir
-- Duraklat / Devam et, Bitir, Kopyala butonları; metin ancak sen "Kopyala"ya basınca panoya gider
-- Ayarlar paneli: mikrofon seçimi, cümle bekleme süresi, ses algılama hassasiyeti, canlı önizleme aç/kapat
-- Tek kısayolla başlat / bitir (ikinci basış çalışan pencereyi tetikler)
-
-**OpenAI modu**
-- Minimal yüzen overlay bar, canlı ses dalgası, Duraklat / Devam et
-- Transkripsiyon sonrası panoya kopyalama, isteğe bağlı otomatik yapıştırma (xdotool)
-- API anahtarı sistem keyring / KWallet'ta saklanır
-
-## Gereksinimler
-
-- Linux + KDE Plasma + X11
-- Python 3.11+
-- Yerel mod için ~60 MB model dosyası ([aşağıda](#yerel-model-kurulumu))
-- OpenAI modu için OpenAI API anahtarı; otomatik yapıştırma için `xdotool` (`sudo apt install xdotool`)
+| İşlem | Bileşen | Kullanım |
+| --- | --- | --- |
+| Konuşmayı metne çevirme | [Whisper Large v3 Turbo Q5_0](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3-turbo-q5_0.bin) | Sesyaz veya Win+H |
+| Mikrofon, dil ve model ayarı | Handy 0.10.3 | SesYaz Ayarlar |
+| Yazıyı dinleme ve WAV kaydı | [Piper tr_TR-dfki-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/tr/tr_TR/dfki/medium) | SesYaz Oku |
 
 ## Kurulum
+
+Hedef sistem KDE neon / Ubuntu 24.04 x86_64, Plasma 6 ve Python 3.12. Test kurulumunda modeller dahil yaklaşık **748 MiB** disk alanı kullanıldı. Kurulum sırasında geçici dosyalar için ek alan gerekir. RAM ve ekran kartı belleği kullanımı donanıma ve kayıt süresine bağlıdır.
+
+Sistemde eksik olan bağımlılıkları paket yöneticinizle yükleyin.
+
+```bash
+sudo apt install git curl python3-gi gir1.2-gtk-3.0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 pulseaudio-utils ffmpeg
+```
+
+Kurucuyu normal kullanıcı olarak çalıştırın.
 
 ```bash
 git clone https://github.com/emirhann46/sesyaz.git
 cd sesyaz
-bash install.sh
+./install.sh
 ```
 
-### Yerel model kurulumu
+Kurucu indirdiği altı dosyanın SHA-256 özetini denetler ve programları `~/.local/opt/sesyaz-lite` altına kurar. İndirme adresleri ve beklenen özetler [kurulum betiğinde](lite/install.py) bulunur. Modeller depoda tutulmaz. Önceki Sesyaz menü girdileri kurulum dizininde `.desktop.bak` uzantısıyla saklanır. Kurucu mevcut Lite dizininin üzerine yazmaz.
 
-Model bu repoya dahil değildir (Apache-2.0, Hugging Face'ten indirilir). Gerekli kısım yaklaşık 60 MB'dır:
+## Kullanım ve gizlilik
+
+- İlk açılışta model yüklenirken bekleyin. Dikte, kaydı bitirince metni panoya kopyalar. Canlı önizleme yoktur. Kısayol çalışmazsa Sistem Ayarları → Klavye → Kısayollar bölümünde **Sesyaz** için Meta+H atayın.
+- Ses kaydı saklama ayarı kapalıdır. Dikte metni pano geçmişinde kalabilir. Hassas metinler için KDE pano geçmişi ayarlarını kontrol edin.
+- **SesYaz Oku** penceresine metni yapıştırın. **Dinle**, **Durdur** ve **WAV kaydet** düğmelerini kullanın. Tek hazır ses kullanılır. Ses klonlama veya duygu seçimi yoktur.
+- Sabitlenmiş Handy sürümünde otomatik güncelleme denetimi kapalıdır. Güncellemeden önce Handy'yi tamamen kapatıp mevcut Lite dizinini yedekleyin.
+
+## Mikrofonsuz deneme
 
 ```bash
-.venv/bin/pip install huggingface_hub
-.venv/bin/python -c "from huggingface_hub import snapshot_download; snapshot_download('KaanAydinli/Duyu-small', local_dir='$HOME/.local/share/sesyaz/models/Duyu-small', allow_patterns=['int8/*','duyu_small/*','*.json','*.npz','spm.model','pyproject.toml','README.md','LICENSE'])"
-.venv/bin/pip install -e ~/.local/share/sesyaz/models/Duyu-small
+~/.local/opt/sesyaz-lite/test.sh
 ```
 
-Model kurulu değilse Sesyaz otomatik olarak OpenAI moduna geçer ve terminale bir uyarı yazar.
+Piper kısa bir Türkçe cümle üretir. FFmpeg sesi 16 kHz mono biçimine çevirir. Handy iki kez çözümler ve JSON çıktısında metni, model yükleme süresini ve iki işlem süresini gösterir. Bu test bileşenlerin birlikte çalıştığını sınar. İnsan sesiyle doğruluk kıyaslaması için ayrıca etiketli kayıt gerekir.
 
-### Kısayol (Win+H)
+## Önceki sürüm ve geri dönüş
 
-`install.sh`, `sesyaz.desktop` dosyasını `~/.local/share/applications/` altına kurar; dosyada `Meta+H` kısayolu tanımlıdır.
-Çalışmazsa elle tanımla:
-
-> Sistem Ayarları → Kısayollar → Özel Kısayollar → Yeni → Komut/URL
-> **Komut:** `/path/to/sesyaz/.venv/bin/python -m sesyaz` · **Tetikleyici:** <kbd>Meta</kbd>+<kbd>H</kbd>
-
-## Manuel kurulum
-
-**Herhangi bir shell:**
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python -m sesyaz
-```
-
-**Fish shell:**
-```fish
-python3 -m venv .venv
-source .venv/bin/activate.fish
-pip install -r requirements.txt
-python3 -m sesyaz
-```
-
-## Kullanım
-
-**Yerel mod**
-
-| İşlem | Nasıl |
-|-------|-------|
-| Başlat / bitir | Kısayol (Win+H) veya **Bitir** butonu |
-| Duraklat / devam et | **Duraklat** butonu |
-| Metni al | **Kopyala** (düzenlemek istersen bitirdikten sonra metin kutusunda düzenleyebilirsin) |
-| Ayarlar | **Ayarlar** butonu |
-
-**OpenAI modu**
-
-| İşlem | Nasıl |
-|-------|-------|
-| Kaydı başlat | KDE kısayoluyla başlat |
-| Kaydı duraklat / devam et | ⏸ / ▶ butonu veya **Space** |
-| Onayla ve transkribe et | ✔ butonuna tıkla |
-| İptal et | ✕ butonuna tıkla veya **Esc** |
-| Ayarları aç | ⚙ butonuna tıkla |
-
-## Ayarlar
-
-Ayarlar paneli dışında `~/.config/sesyaz/config.json` dosyasını da elle düzenleyebilirsin:
-
-```json
-{
-  "provider": "duyu-local",
-  "silence_seconds": 0.7,
-  "voice_threshold": 0.004,
-  "live_preview": true
-}
-```
-
-| Anahtar | Varsayılan | Açıklama |
-|---------|-----------|----------|
-| `provider` | `duyu-local` | `duyu-local` (ücretsiz, yerel) veya `openai` |
-| `local_model_dir` | `~/.local/share/sesyaz/models/Duyu-small` | Yerel model klasörü |
-| `microphone` | *(sistem varsayılanı)* | Mikrofon adı |
-| `silence_seconds` | `0.7` | Cümleyi bitirmek için gereken sessizlik süresi (0.4–2.0 sn) |
-| `voice_threshold` | `0.004` | Ses algılama eşiği: `0.002` hassas, `0.008` gürültülü ortam |
-| `live_preview` | `true` | Konuşurken metni göster |
-| `model` | `gpt-4o-mini-transcribe` | OpenAI modu: `gpt-4o-transcribe` |
-| `output_mode` | `clipboard` | OpenAI modu: `paste`, `clipboard+paste` |
-| `language` | *(otomatik)* | OpenAI modu: `tr`, `en`, `de`, `fr` … |
-| `stay_open` | `false` | OpenAI modu: `true` — transkripsiyon sonrası metin düzenlenebilir |
-
-OpenAI moduna geçmek için `"provider": "openai"` yaz.
-
-## API Anahtarını Sıfırla (OpenAI modu)
+Önceki Duyu-small sürümünün kaynakları ve [kurulum belgesi](LEGACY.md) korunur. Bu sürüm için `./install-legacy.sh` kullanılabilir. Eski kurulum hâlâ duruyorsa Handy'yi kapatıp eski menü girdisini aşağıdaki gibi geri alabilirsiniz.
 
 ```bash
-.venv/bin/python -c "from sesyaz.config.keyring_manager import KeyringManager; KeyringManager.delete_key()"
+cd ~/.local/opt/sesyaz-lite
+test -f sesyaz.desktop.bak && cp sesyaz.desktop.bak ~/.local/share/applications/sesyaz.desktop
+kbuildsycoca6
 ```
 
-## Teşekkür
+## Kaynaklar ve kullanım koşulları
 
-Yerel dikte, [KaanAydinli/Duyu-small](https://huggingface.co/KaanAydinli/Duyu-small) Türkçe/İngilizce konuşma tanıma modeli ile çalışır (Apache-2.0).
-
-## Lisans
-
-MIT
+SesYaz, üçüncü taraf yazılım ve modellerini bir araya getirir. Her bileşen kendi lisansına tabidir. [Türkçe DFKI model kartı](https://huggingface.co/rhasspy/piper-voices/blob/main/tr/tr_TR/dfki/medium/MODEL_CARD) veri kümesi için CC BY-NC-SA 4.0 belirtir. Özellikle ticari kullanım ve yeniden dağıtım öncesinde koşulları inceleyin.
